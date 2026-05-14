@@ -1,0 +1,137 @@
+/* ========================================
+   FOOTER INSTITUCIONAL - POLICÍA DE TUCUMÁN
+   ======================================== */
+
+.footer-institucional {
+  background: linear-gradient(180deg, #0a0a0a 0%, #141414 100%);
+  border-top: 3px solid var(--color-dorado);
+  padding: 32px 40px;
+  margin-top: auto;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Efecto de brillo sutil en el borde superior */
+.footer-institucional::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-dorado) 20%,
+    var(--color-dorado-claro) 50%,
+    var(--color-dorado) 80%,
+    transparent 100%
+  );
+  animation: shimmerBorder 3s ease-in-out infinite;
+}
+
+@keyframes shimmerBorder {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.footer-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 40px;
+}
+
+.footer-escudo {
+  flex-shrink: 0;
+}
+
+.footer-logo {
+  height: 80px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+  transition: all 0.3s ease;
+  opacity: 0.9;
+}
+
+.footer-logo:hover {
+  opacity: 1;
+  transform: scale(1.05);
+  filter: drop-shadow(0 6px 12px rgba(212, 175, 55, 0.3));
+}
+
+.footer-texto {
+  text-align: center;
+  flex: 1;
+}
+
+.footer-titulo {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-dorado);
+  margin: 0 0 6px 0;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.footer-subtitulo {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-blanco);
+  margin: 0 0 4px 0;
+  opacity: 0.95;
+}
+
+.footer-seccion {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 0 0 8px 0;
+}
+
+.footer-year {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .footer-institucional {
+    padding: 24px 20px;
+  }
+
+  .footer-content {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .footer-logo {
+    height: 60px;
+  }
+
+  .footer-titulo {
+    font-size: 14px;
+  }
+
+  .footer-subtitulo {
+    font-size: 12px;
+  }
+
+  .footer-seccion {
+    font-size: 10px;
+  }
+}

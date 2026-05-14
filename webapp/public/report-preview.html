@@ -1,0 +1,721 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Preview - Informe</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; background:#eee; margin:20px; }
+    .paper { width:210mm; height:297mm; background:#fff; margin:10px auto; box-shadow:0 6px 18px rgba(0,0,0,0.2); position:relative; }
+    .header { display:flex; justify-content:space-between; align-items:center; padding:8mm 10mm 6mm 10mm; box-sizing:border-box }
+    .header .title { display: none; }
+    .report-title { text-align:center; font-size:16px; font-weight:700; margin:6mm 10mm; }
+    .logos { display:flex; gap:6mm; align-items:center }
+    .logos img { height:18mm; }
+    .meta { text-align:right; font-size:11px }
+    .divider { height:1px; background:#ddd; margin:0 10mm; }
+    .content { padding:6mm 10mm; box-sizing:border-box }
+    .map-large { width:100%; background:#f6f6f6; border:none; display:flex; align-items:center; justify-content:center; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.03) }
+    .map-small { width:100%; background:#fafafa; border:none; display:flex; align-items:center; justify-content:center; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.03) }
+    .ref-box { width:80mm; height:50mm; background:rgba(255,250,240,0.95); border:2px solid #d4af37; position:absolute; right:12mm; bottom:24mm; padding:6px; box-sizing:border-box; cursor:move }
+    .controls { position:fixed; left:20px; top:20px; background:#fff;padding:10px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15) }
+    .movable-wrapper{box-sizing:border-box}
+    .movable{display:block;max-width:100%;height:auto}
+    .move-page-btn{position:absolute;right:6px;top:6px;background:#2d89ef;color:#fff;border:none;border-radius:4px;padding:6px 8px;font-size:12px;cursor:pointer;opacity:0.9}
+    .resize-handle{box-shadow:0 1px 2px rgba(0,0,0,0.2)}
+    /* Styles aligned to MapaDelitos modal */
+    .chart-title { color:#333; font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px }
+    canvas { background: transparent; }
+    table.report-table { width:100%; border-collapse:collapse; font-size:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06); border-radius:6px; overflow:hidden }
+    table.report-table thead tr { background: linear-gradient(135deg, #42A5F5 0%, #2196F3 100%); color:#fff }
+    table.report-table th, table.report-table td { padding:10px 12px }
+    table.report-table tbody tr { background:#fff }
+    table.report-table tbody tr:nth-child(2n) { background:#f8f9fa }
+    table.report-table tbody tr:hover { background: #e3f2fd }
+    .chart-section { margin-top: 8mm }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <button id="addPage">➕ Agregar hoja</button>
+    <button id="autoDistribute">📄 Distribuir gráficos</button>
+    <button id="saveLayout">Guardar posición (localStorage)</button>
+    <button id="resetLayout">Reset</button>
+    <div style="margin-top:8px;font-size:12px;color:#333">Arrastrá el cuadro de referencia para posicionarlo.</div>
+  </div>
+
+  <div id="papers-container">
+    <div class="paper pagina-informe" id="paper">
+    <div class="header">
+      <div class="logos" id="logos-left">
+        <img id="logo1" src="/LOGOPOLICIA.png" alt="logo1" onerror="this.style.display='none'" />
+        <img id="logo2" src="/LOGOANALISIS.png" alt="logo2" onerror="this.style.display='none'" />
+        <img id="logo3" src="/LOGOD2.png" alt="logo3" onerror="this.style.display='none'" />
+      </div>
+      <div class="meta" id="meta-right">
+        <div id="operador">Operador: —</div>
+        <div id="fecha">Fecha: —</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="report-title" id="report-title">Informe</div>
+    <div class="content" id="content-area">
+      <!-- dynamic layout inserted here -->
+    </div>
+    <div id="refBox" class="ref-box">Cuadro de referencia</div>
+    </div>
+  </div>
+
+  <script>
+    // Load Chart.js dynamically for rendering charts from raw data
+    (function loadChartJs(){
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+      s.async = false;
+      document.head.appendChild(s);
+    })();
+    // small preview renderer reading config from localStorage.reportDraft
+    const cfgRaw = localStorage.getItem('reportDraft');
+    let cfg = cfgRaw ? JSON.parse(cfgRaw) : null;
+    const debug = new URLSearchParams(location.search).get('debug') === '1';
+    const placeholderSvg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360"><rect fill="#f3f3f3" width="100%" height="100%"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="22" fill="#777">Placeholder chart / tabla</text></svg>');
+    const placeholder = 'data:image/svg+xml;utf8,' + placeholderSvg;
+    const operadorEl = document.getElementById('operador');
+    const fechaEl = document.getElementById('fecha');
+    const content = document.getElementById('content-area');
+    const refBox = document.getElementById('refBox');
+    const debugPanel = document.createElement('pre'); debugPanel.style.position='fixed'; debugPanel.style.left='20px'; debugPanel.style.bottom='20px'; debugPanel.style.background='rgba(0,0,0,0.7)'; debugPanel.style.color='#fff'; debugPanel.style.padding='8px'; debugPanel.style.borderRadius='6px'; debugPanel.style.maxWidth='360px'; debugPanel.style.maxHeight='40vh'; debugPanel.style.overflow='auto';
+    document.body.appendChild(debugPanel);
+
+    if (cfg) {
+      operadorEl.textContent = (cfg.operador ? 'Operador: ' + cfg.operador : 'Operador: —');
+      const titleEl = document.getElementById('report-title');
+      if (titleEl) titleEl.textContent = cfg.titulo || 'Informe';
+      fechaEl.textContent = new Date().toLocaleString();
+      // If export provided a rendered header image, use it to preserve exact appearance
+      try {
+        if (cfg.header) {
+          const headerDiv = document.querySelector('.header');
+          if (headerDiv) {
+            headerDiv.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = cfg.header;
+            img.style.width = '100%';
+            img.style.height = 'auto';
+            img.style.display = 'block';
+            headerDiv.appendChild(img);
+          }
+        }
+      } catch (e) { console.warn('report-preview: failed to inject header image', e); }
+      // log which keys are present for debugging missing charts/tables
+      try {
+        console.log('report-preview: draft keys=', Object.keys(cfg));
+        const expected = ['chartDelito','chartDias','chartFranjas','chartModus','chartElementos','chartTablaResumen','mapaJurisdiccion','cuadroRef','mapaBarrio'];
+        expected.forEach(k => {
+          // if we have rawReportData, chart keys can be constructed — don't warn
+          const chartKeys = ['chartDelito','chartDias','chartFranjas','chartModus','chartElementos','chartTablaResumen'];
+          if (!cfg[k]) {
+            if (cfg.rawReportData && chartKeys.includes(k)) {
+              console.log('report-preview: key buildable from raw data (missing capture):', k);
+            } else {
+              console.warn('report-preview: missing key', k);
+            }
+          } else {
+            console.log('report-preview: key present', k);
+          }
+        });
+      } catch(e) { console.warn('report-preview: error logging draft keys', e); }
+    }
+
+    // try load saved layout too
+    const layoutRaw = localStorage.getItem('reportLayout');
+    let savedLayout = null;
+    try { savedLayout = layoutRaw ? JSON.parse(layoutRaw) : null; } catch (e) { savedLayout = null; }
+
+    function clearContent(){ content.innerHTML = ''; }
+
+    function injectImg(container, dataUrl, alt, key) {
+      if (!dataUrl) {
+        if (!debug) return;
+        dataUrl = placeholder;
+      }
+      // wrapper allows absolute positioning and resizing
+      const wrapper = document.createElement('div');
+      wrapper.className = 'movable-wrapper';
+      // use inline-block + auto sizing so images keep their natural size
+      // and become absolute only when the user drags/resizes them
+      wrapper.style.position = 'relative';
+      wrapper.style.display = 'inline-block';
+      wrapper.style.width = 'auto';
+      wrapper.style.height = 'auto';
+
+      const img = document.createElement('img');
+      img.src = dataUrl; img.alt = alt || '';
+      img.style.maxWidth='80%'; img.style.maxHeight='100%'; img.style.objectFit='contain';
+      img.dataset.key = key || '';
+      img.classList.add('movable');
+      img.style.display = 'block';
+
+      wrapper.appendChild(img);
+
+      // add move-to-next-page button when in interactive debug/preview
+      const moveBtn = document.createElement('button');
+      moveBtn.className = 'move-page-btn';
+      moveBtn.textContent = 'Mover a nueva hoja';
+      moveBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // create a fresh paper and move this wrapper into it
+        const newPaper = createPaperClone();
+        const newContent = newPaper.querySelector('.content');
+        // ensure wrapper becomes absolutely positioned inside new paper
+        newContent.appendChild(wrapper);
+        makeMovableImages();
+      });
+      wrapper.appendChild(moveBtn);
+
+      // if this key should be resizable, add handle (cuadroRef always resizable; mapaJurisdiccion may be conditionally)
+      const resizableKeys = ['cuadroRef', 'mapaJurisdiccion'];
+      // if config requests mapaJurisdiccion resizable (jurisdiccion_barrio with mainMap === 'jurisdiccion') we'll add that later
+      if (resizableKeys.includes(key)) {
+        const handle = document.createElement('div'); handle.className = 'resize-handle';
+        handle.style.position = 'absolute'; handle.style.width='14px'; handle.style.height='14px'; handle.style.right='4px'; handle.style.bottom='4px'; handle.style.background='rgba(0,0,0,0.45)'; handle.style.borderRadius='3px'; handle.style.cursor='nwse-resize';
+        wrapper.appendChild(handle);
+      }
+
+      container.innerHTML=''; container.appendChild(wrapper);
+      return img;
+    }
+
+    function renderSoloJurisdiccion(){
+      const map = document.createElement('div'); map.className='map-large'; map.style.height='60%';
+      map.textContent = '';
+      if (cfg && cfg.mapaJurisdiccion) injectImg(map, cfg.mapaJurisdiccion, 'mapa-jurisdiccion', 'mapaJurisdiccion');
+
+      const spacer = document.createElement('div'); spacer.style.height='8mm';
+      const cuadro = document.createElement('div'); cuadro.className='map-small'; cuadro.style.height='calc(40% - 8mm)'; cuadro.textContent='';
+      if (cfg && cfg.cuadroRef) injectImg(cuadro, cfg.cuadroRef, 'cuadro-ref', 'cuadroRef');
+      // Append maps to the first paper (content)
+      content.appendChild(map); content.appendChild(spacer); content.appendChild(cuadro);
+
+      // charts/tables: each in its own new page starting from the second sheet
+      if (cfg && cfg.chartDelito) {
+        const cbox = document.createElement('div'); cbox.style.marginTop='8mm'; cbox.style.width='100%'; cbox.style.display='block';
+        injectImg(cbox, cfg.chartDelito, 'chart-delito', 'chartDelito');
+        const p = createPaperClone(); p.querySelector('.content').appendChild(cbox);
+      }
+      if (cfg && cfg.chartDias) {
+        const cbox2 = document.createElement('div'); cbox2.style.marginTop='6mm'; cbox2.style.width='100%'; cbox2.style.display='block';
+        injectImg(cbox2, cfg.chartDias, 'chart-dias', 'chartDias');
+        const p2 = createPaperClone(); p2.querySelector('.content').appendChild(cbox2);
+      }
+      // position refBox default (bottom right) or use saved layout
+      if (refBox) {
+        if (savedLayout && savedLayout.refPos) {
+          const paper = document.getElementById('paper').getBoundingClientRect();
+          refBox.style.left = (savedLayout.refPos.left * paper.width) + 'px';
+          refBox.style.top = (savedLayout.refPos.top * paper.height) + 'px';
+          refBox.style.right='auto'; refBox.style.bottom='auto';
+        } else {
+          refBox.style.right='12mm'; refBox.style.bottom='24mm'; refBox.style.left='auto'; refBox.style.top='auto';
+        }
+      }
+    }
+
+    function renderJuridiccionBarrio(){
+      const mapTop = document.createElement('div'); mapTop.className='map-large'; mapTop.style.height='60%'; mapTop.textContent='';
+      if (cfg && cfg.mapaBarrio) injectImg(mapTop, cfg.mapaBarrio, 'mapa-barrio', 'mapaBarrio');
+
+      const below = document.createElement('div'); below.style.display='flex'; below.style.gap='6mm'; below.style.marginTop='6mm';
+      const mapJur = document.createElement('div'); mapJur.className='map-small'; mapJur.style.flex='1'; mapJur.style.height='calc(40% - 6mm)'; mapJur.textContent='';
+      if (cfg && cfg.mapaJurisdiccion) injectImg(mapJur, cfg.mapaJurisdiccion, 'mapa-jurisdiccion', 'mapaJurisdiccion');
+      const cuadro = document.createElement('div'); cuadro.className='map-small'; cuadro.style.width='80mm'; cuadro.style.height='calc(40% - 6mm)'; cuadro.textContent='';
+      if (cfg && cfg.cuadroRef) injectImg(cuadro, cfg.cuadroRef, 'cuadro-ref', 'cuadroRef');
+      below.appendChild(mapJur); below.appendChild(cuadro);
+      content.appendChild(mapTop); content.appendChild(below);
+
+      // charts/tables each on their own subsequent pages
+      if (cfg && cfg.chartDelito) {
+        const cbox = document.createElement('div'); cbox.style.marginTop='8mm'; cbox.style.width='100%';
+        injectImg(cbox, cfg.chartDelito, 'chart-delito', 'chartDelito');
+        const p = createPaperClone(); p.querySelector('.content').appendChild(cbox);
+      }
+      if (cfg && cfg.chartDias) {
+        const cbox2 = document.createElement('div'); cbox2.style.marginTop='6mm'; cbox2.style.width='100%';
+        injectImg(cbox2, cfg.chartDias, 'chart-dias', 'chartDias');
+        const p2 = createPaperClone(); p2.querySelector('.content').appendChild(cbox2);
+      }
+
+      if (refBox) {
+        if (savedLayout && savedLayout.refPos) {
+          const paper = document.getElementById('paper').getBoundingClientRect();
+          refBox.style.left = (savedLayout.refPos.left * paper.width) + 'px';
+          refBox.style.top = (savedLayout.refPos.top * paper.height) + 'px';
+          refBox.style.right='auto'; refBox.style.bottom='auto';
+        } else {
+          refBox.style.right='12mm'; refBox.style.bottom='24mm'; refBox.style.left='auto'; refBox.style.top='auto';
+        }
+      }
+    }
+
+    function renderDefault(){
+      const p = document.createElement('div'); p.textContent = 'No se encontró configuración. Pulsá Exportar desde la app para probar.'; p.style.padding='12mm'; content.appendChild(p);
+    }
+
+    function renderByConfig(){
+      clearContent();
+      if (!cfg) { renderDefault(); return; }
+      const tipo = cfg.tipo || 'solo_jurisdiccion';
+      // If we have the exact HTML of the modal 'gráficos' tab, parse it and move chart sections to separate pages
+      if (cfg.htmlGraficos) {
+        const wrapper = document.createElement('div');
+        wrapper.innerHTML = cfg.htmlGraficos;
+        // Normalize titles to use preview styles
+        wrapper.querySelectorAll('h3').forEach(h => h.classList.add('chart-title'));
+
+        // Iterate top-level children: move chart-like children to their own paper, keep explanatory text in first paper
+        const topChildren = Array.from(wrapper.children);
+        if (topChildren.length === 0) {
+          // nothing inside, fallback to appending raw HTML
+          content.appendChild(wrapper);
+        } else {
+          topChildren.forEach(child => {
+            // detect if child contains a chart/table/canvas or has an id like chart-*
+            const isChart = child.querySelector('[id^="chart-"]') || child.querySelector('canvas') || child.querySelector('table.report-table') || /(^|\s)chart-section(\s|$)/.test(child.className || '');
+            if (isChart) {
+              const p = createPaperClone();
+              p.querySelector('.content').appendChild(child);
+            } else {
+              content.appendChild(child);
+            }
+          });
+        }
+
+        // make images/canvases movable
+        makeMovableImages();
+        debugPanel.textContent = JSON.stringify({ cfg, savedLayout, injectedHtml: true }, null, 2);
+        return;
+      }
+      if (tipo === 'solo_jurisdiccion') renderSoloJurisdiccion();
+      else renderJuridiccionBarrio();
+      debugPanel.textContent = JSON.stringify({ cfg, savedLayout }, null, 2);
+      // render any additional chart images that were captured and not injected above
+      renderAdditionalCharts();
+    }
+
+    renderByConfig();
+
+    function renderAdditionalCharts(){
+      if (!cfg) return;
+        // First, if we have rawReportData, build charts from it. Wait for Chart.js to be available if needed.
+        if (cfg.rawReportData) {
+          const attemptBuild = (triesLeft) => {
+            if (window.Chart) {
+              try { buildChartsFromRaw(cfg.rawReportData); }
+              catch(e){ console.error('report-preview: buildChartsFromRaw failed', e); }
+              return;
+            }
+            if (triesLeft <= 0) { console.warn('report-preview: Chart.js not available, skipping raw chart build'); return; }
+            setTimeout(()=>attemptBuild(triesLeft-1), 200);
+          };
+          attemptBuild(25); // retry ~5s total
+        }
+      // Then fallback to any captured chart images that exist
+      const keys = Object.keys(cfg).filter(k => k.startsWith('chart'));
+      keys.forEach(k => {
+        // avoid duplicate insertion if already present or if a chart section built from raw data exists
+        if (document.querySelector('img.movable[data-key="' + k + '"]')) return;
+        if (document.querySelector('[data-chart-section="' + k + '"]')) return;
+        const cbox = document.createElement('div');
+        cbox.style.marginTop = '8mm'; cbox.style.width = '100%'; cbox.style.display = 'block';
+        injectImg(cbox, cfg[k], k, k);
+        const p = createPaperClone(); p.querySelector('.content').appendChild(cbox);
+      });
+    }
+
+    function buildChartsFromRaw(raw) {
+      // helper to create section with title and canvas
+      const createChartSection = (title, key) => {
+        // avoid creating the same section twice
+        if (key && document.querySelector('[data-chart-section="' + key + '"]')) return null;
+        const sect = document.createElement('div'); sect.style.marginTop='8mm'; sect.style.width='100%'; sect.style.display='block';
+        if (key) sect.dataset.chartSection = key;
+        const h = document.createElement('div'); h.textContent = title; h.className = 'chart-title'; sect.appendChild(h);
+        // container enforces a fixed height to avoid canvas resize loops
+        const container = document.createElement('div'); container.style.width='100%'; container.style.height='240px'; container.style.position='relative';
+        const canvas = document.createElement('canvas'); canvas.style.width='100%'; canvas.style.height='100%';
+        // also set pixel height attribute to help Chart.js sizing
+        canvas.width = container.clientWidth || 800;
+        canvas.height = 240;
+        container.appendChild(canvas);
+        sect.appendChild(container);
+        // do NOT append to main content here; caller will place sect in its own page
+        return { canvas, sect };
+      };
+
+      // Bar chart for Delitos
+      if (raw.delitos) {
+        const labels = Object.keys(raw.delitos).slice(0,12);
+        const data = labels.map(l => raw.delitos[l]);
+        const res = createChartSection('Por tipo de delito','chartDelito');
+        if (res) {
+          const cvs = res.canvas; const sect = res.sect;
+          if (!cvs.dataset.chartInit) {
+            new Chart(cvs.getContext('2d'), { type: 'bar', data: { labels, datasets:[{ label:'Cantidad', data, backgroundColor:'#42A5F5', borderRadius:6, borderSkipped:false }] }, options: chartOptions('#42A5F5') });
+            cvs.dataset.chartInit = '1';
+          }
+          const page = createPaperClone(); page.querySelector('.content').appendChild(sect);
+        }
+      }
+
+      // Bar chart Franjas
+      if (raw.franjas) {
+        const labels = Object.keys(raw.franjas);
+        const data = labels.map(l => raw.franjas[l]);
+        const res = createChartSection('Franjas horarias','chartFranjas');
+        if (res) {
+          const cvs = res.canvas; const sect = res.sect;
+          if (!cvs.dataset.chartInit) {
+            new Chart(cvs.getContext('2d'), { type:'bar', data:{ labels, datasets:[{ label:'Cantidad', data, backgroundColor:'#42A5F5', borderRadius:6, borderSkipped:false }] }, options: chartOptions('#42A5F5') });
+            cvs.dataset.chartInit = '1';
+          }
+          const page = createPaperClone(); page.querySelector('.content').appendChild(sect);
+        }
+      }
+
+      // Bar chart Dias
+      if (raw.dias) {
+        const labels = Object.keys(raw.dias);
+        const data = labels.map(l => raw.dias[l]);
+        const res = createChartSection('Días de la semana','chartDias');
+        if (res) {
+          const cvs = res.canvas; const sect = res.sect;
+          if (!cvs.dataset.chartInit) {
+            new Chart(cvs.getContext('2d'), { type:'bar', data:{ labels, datasets:[{ label:'Cantidad', data, backgroundColor:'#42A5F5', borderRadius:6, borderSkipped:false }] }, options: chartOptions('#42A5F5') });
+            cvs.dataset.chartInit = '1';
+          }
+          const page = createPaperClone(); page.querySelector('.content').appendChild(sect);
+        }
+      }
+
+      // Modalidades (modus)
+      if (raw.modus) {
+        const labels = Object.keys(raw.modus).slice(0,12);
+        const data = labels.map(l => raw.modus[l]);
+        const res = createChartSection('Modalidades','chartModus');
+        if (res) {
+          const cvs = res.canvas; const sect = res.sect;
+          if (!cvs.dataset.chartInit) {
+            new Chart(cvs.getContext('2d'), { type:'bar', data:{ labels, datasets:[{ label:'Cantidad', data, backgroundColor:'#29B6F5', borderRadius:6, borderSkipped:false }] }, options: chartOptions('#29B6F5') });
+            cvs.dataset.chartInit = '1';
+          }
+          const page = createPaperClone(); page.querySelector('.content').appendChild(sect);
+        }
+      }
+
+      // Elementos
+      if (raw.elementos) {
+        const labels = Object.keys(raw.elementos).slice(0,12);
+        const data = labels.map(l => raw.elementos[l]);
+        const res = createChartSection('Elementos sustraídos','chartElementos');
+        if (res) {
+          const cvs = res.canvas; const sect = res.sect;
+          if (!cvs.dataset.chartInit) {
+            new Chart(cvs.getContext('2d'), { type:'bar', data:{ labels, datasets:[{ label:'Cantidad', data, backgroundColor:'#42A5F5', borderRadius:6, borderSkipped:false }] }, options: chartOptions('#42A5F5') });
+            cvs.dataset.chartInit = '1';
+          }
+          const page = createPaperClone(); page.querySelector('.content').appendChild(sect);
+        }
+      }
+
+      // Vehículos
+      if (raw.vehiculos) {
+        const labels = Object.keys(raw.vehiculos).slice(0,12);
+        const data = labels.map(l => raw.vehiculos[l]);
+        const res = createChartSection('Vehículos utilizados','chartVehiculos');
+        if (res) {
+          const cvs = res.canvas; const sect = res.sect;
+          if (!cvs.dataset.chartInit) {
+            new Chart(cvs.getContext('2d'), { type:'bar', data:{ labels, datasets:[{ label:'Cantidad', data, backgroundColor:'#9E9E9E', borderRadius:6, borderSkipped:false }] }, options: chartOptions('#9E9E9E') });
+            cvs.dataset.chartInit = '1';
+          }
+          const page = createPaperClone(); page.querySelector('.content').appendChild(sect);
+        }
+      }
+
+      // Armas
+      if (raw.armas) {
+        const labels = Object.keys(raw.armas).slice(0,12);
+        const data = labels.map(l => raw.armas[l]);
+        const res = createChartSection('Tipos de arma','chartArmas');
+        if (res) {
+          const cvs = res.canvas; const sect = res.sect;
+          if (!cvs.dataset.chartInit) {
+            new Chart(cvs.getContext('2d'), { type:'bar', data:{ labels, datasets:[{ label:'Cantidad', data, backgroundColor:'#e53935', borderRadius:6, borderSkipped:false }] }, options: chartOptions('#e53935') });
+            cvs.dataset.chartInit = '1';
+          }
+          const page = createPaperClone(); page.querySelector('.content').appendChild(sect);
+        }
+      }
+
+      // Tabla resumen (simple top items)
+      if (raw.delitos || raw.franjas) {
+        const table = document.createElement('table'); table.className='report-table'; table.style.marginTop='8mm';
+        const thead = document.createElement('thead'); const th = document.createElement('tr'); th.innerHTML = '<th style="text-align:left">Item</th><th style="text-align:right">Cantidad</th>'; thead.appendChild(th); table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        const topDel = Object.entries(raw.delitos||{}).sort((a,b)=>b[1]-a[1]).slice(0,10);
+        topDel.forEach(([k,v])=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td style="">${k}</td><td style="text-align:right">${v}</td>`; tbody.appendChild(tr); });
+        table.appendChild(tbody);
+        const page = createPaperClone(); page.querySelector('.content').appendChild(table);
+      }
+
+    // shared Chart options factory to mimic modal styles
+    function chartOptions(color){
+      return {
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:false },
+          tooltip:{
+            backgroundColor:'#ffffff',
+            titleColor:'#111',
+            bodyColor:'#333',
+            titleFont:{ weight:'700' }
+          }
+        },
+        scales: {
+          x: { ticks:{ color:'#333', font:{ size:11 } }, grid:{ color:'#eee' } },
+          y: { ticks:{ color:'#1a1a1a', font:{ size:11, weight:700 } }, grid:{ display:false } }
+        }
+      };
+    }
+    }
+
+    // Note: removed fixed refBox; images themselves are movable and resizable
+    let dragging=false, offsetX=0, offsetY=0; // (reserved)
+
+    // Make images movable and resizable
+    function makeMovableImages() {
+      const paper = document.getElementById('paper').getBoundingClientRect();
+      const wrappers = Array.from(document.querySelectorAll('.movable-wrapper'));
+      wrappers.forEach(wrapper => {
+        const img = wrapper.querySelector('img.movable');
+        if (!img) return;
+        const key = img.dataset.key;
+        // apply saved position if present (position, size and pageIndex)
+        if (savedLayout && savedLayout.positions && savedLayout.positions[key]) {
+          const info = savedLayout.positions[key];
+          // if saved on another paper, move wrapper to that paper first
+          if (typeof info.paperIndex === 'number') {
+            const papers = Array.from(document.querySelectorAll('.paper'));
+            const targetPaper = papers[info.paperIndex] || papers[0];
+            if (targetPaper && targetPaper.querySelector('.content') && wrapper.parentElement !== targetPaper.querySelector('.content')) {
+              targetPaper.querySelector('.content').appendChild(wrapper);
+            }
+            const paperRect = (targetPaper || document.querySelector('.paper')).getBoundingClientRect();
+            wrapper.style.position = 'absolute';
+            wrapper.style.left = (info.left * paperRect.width) + 'px';
+            wrapper.style.top = (info.top * paperRect.height) + 'px';
+            if (info.width) wrapper.style.width = (info.width * paperRect.width) + 'px';
+            if (info.height) wrapper.style.height = (info.height * paperRect.height) + 'px';
+            wrapper.style.zIndex = 30;
+          } else {
+            wrapper.style.position = 'absolute';
+            wrapper.style.left = (info.left * paper.width) + 'px';
+            wrapper.style.top = (info.top * paper.height) + 'px';
+            if (info.width) wrapper.style.width = (info.width * paper.width) + 'px';
+            if (info.height) wrapper.style.height = (info.height * paper.height) + 'px';
+            wrapper.style.zIndex = 30;
+          }
+        }
+
+        // make draggable by wrapper
+        wrapper.style.cursor = 'move';
+        let draggingWrap = false, offXw = 0, offYw = 0;
+        wrapper.addEventListener('mousedown', e => {
+          // ignore if resize handle clicked
+          if (e.target.classList.contains('resize-handle')) return;
+          draggingWrap = true;
+          const rect = wrapper.getBoundingClientRect();
+          offXw = e.clientX - rect.left; offYw = e.clientY - rect.top;
+          wrapper.style.position = 'absolute'; wrapper.style.zIndex = 50;
+          e.preventDefault();
+        });
+        window.addEventListener('mousemove', e => {
+          if (!draggingWrap) return;
+          // allow dragging freely across the document; position will be fixed relative to current paper on drop
+          const left = e.clientX - offXw; const top = e.clientY - offYw;
+          wrapper.style.left = left + 'px'; wrapper.style.top = top + 'px';
+        });
+        window.addEventListener('mouseup', (e) => {
+          if (!draggingWrap) return;
+          draggingWrap = false;
+          // Determine drop target paper
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          const targetPaper = el ? el.closest ? el.closest('.paper') : null : null;
+          if (targetPaper) {
+            const contentEl = targetPaper.querySelector('.content');
+            if (contentEl) {
+              // compute coordinates relative to the target paper
+              const paperRect = targetPaper.getBoundingClientRect();
+              const leftRel = Math.max(4, Math.min(e.clientX - paperRect.left - offXw, paperRect.width - wrapper.offsetWidth - 4));
+              const topRel = Math.max(4, Math.min(e.clientY - paperRect.top - offYw, paperRect.height - wrapper.offsetHeight - 4));
+              contentEl.appendChild(wrapper);
+              wrapper.style.left = leftRel + 'px'; wrapper.style.top = topRel + 'px'; wrapper.style.position = 'absolute';
+            }
+          }
+        });
+        // resizable if handle exists
+        const handle = wrapper.querySelector('.resize-handle');
+        if (handle) {
+          let resizing = false, startX=0, startY=0, startW=0, startH=0;
+          handle.addEventListener('mousedown', e => {
+            resizing = true;
+            const rect = wrapper.getBoundingClientRect();
+            startX = e.clientX; startY = e.clientY; startW = rect.width; startH = rect.height;
+            wrapper.style.position='absolute'; wrapper.style.zIndex=60;
+            e.preventDefault();
+          });
+          window.addEventListener('mousemove', e => {
+            if (!resizing) return;
+            const dx = e.clientX - startX; const dy = e.clientY - startY;
+            wrapper.style.width = Math.max(40, startW + dx) + 'px';
+            wrapper.style.height = Math.max(24, startH + dy) + 'px';
+          });
+          window.addEventListener('mouseup', () => { if (resizing) resizing = false; });
+        }
+      });
+    }
+
+    makeMovableImages();
+
+    function createPaperClone() {
+      const original = document.querySelector('.paper');
+      const clone = document.createElement('div');
+      clone.className = 'paper';
+      // replicate header/logo/meta
+      const logosLeft = original.querySelector('.logos') ? original.querySelector('.logos').outerHTML : '';
+      const metaRight = original.querySelector('.meta') ? original.querySelector('.meta').outerHTML : '';
+      const header = `<div class="header">${logosLeft}<div class="meta">${metaRight}</div></div>`;
+      clone.innerHTML = header + '<div class="divider"></div>' + `<div class="report-title">${cfg && cfg.titulo ? cfg.titulo : 'Informe'}</div>` + '<div class="content"></div>';
+      // insert after last existing paper to keep order
+      const container = document.getElementById('papers-container') || document.body;
+      // ensure new paper follows existing ones inside the container
+      container.appendChild(clone);
+      // ensure stacking order
+      clone.style.zIndex = 1;
+      reindexPapers();
+      return clone;
+    }
+
+    function reindexPapers(){
+      const papers = Array.from(document.querySelectorAll('.paper'));
+      papers.forEach((p,i)=> p.dataset.pageIndex = i);
+    }
+
+    document.getElementById('addPage').addEventListener('click', ()=>{ createPaperClone(); makeMovableImages(); });
+    document.getElementById('autoDistribute').addEventListener('click', ()=>{ distributeChartsPerPage(); });
+
+    function distributeChartsPerPage(){
+      // helper: ensure element is wrapped in .movable-wrapper
+      const ensureWrapper = (el) => {
+        if (!el) return null;
+        const existing = el.closest('.movable-wrapper');
+        if (existing) return existing;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'movable-wrapper';
+        // move el into wrapper
+        const parent = el.parentElement;
+        parent && parent.replaceChild(wrapper, el);
+        wrapper.appendChild(el);
+        // default absolute positioning when moved
+        wrapper.style.position = 'absolute';
+        wrapper.style.left = '20px'; wrapper.style.top = '20px';
+        return wrapper;
+      };
+
+      // find chart-like nodes (movables, chart sections, canvases, tables)
+      const candidates = [];
+      // existing movable-wrappers
+      document.querySelectorAll('.movable-wrapper').forEach(w => candidates.push(w));
+      // chart sections created from raw data
+      document.querySelectorAll('[data-chart-section]').forEach(s => candidates.push(s));
+      // canvases and report tables not yet wrapped
+      document.querySelectorAll('canvas').forEach(c => candidates.push(c));
+      document.querySelectorAll('table.report-table').forEach(t => candidates.push(t));
+
+      // dedupe
+      const uniq = Array.from(new Set(candidates));
+      // move each candidate (skip those already on separate pages if desired)
+      for (const node of uniq) {
+        let wrapper = node.closest('.movable-wrapper');
+        if (!wrapper) wrapper = ensureWrapper(node);
+        if (!wrapper) continue;
+        // create new page and move wrapper into it
+        const newP = createPaperClone();
+        const targetContent = newP.querySelector('.content');
+        targetContent.appendChild(wrapper);
+        wrapper.style.position = 'absolute';
+        wrapper.style.left = '20px'; wrapper.style.top = '20px';
+      }
+      reindexPapers();
+      makeMovableImages();
+    }
+
+    document.getElementById('saveLayout').addEventListener('click', ()=>{
+      const papers = Array.from(document.querySelectorAll('.paper'));
+      const paper = document.getElementById('paper').getBoundingClientRect();
+      // prefer explicit refBox if present, otherwise try to use the cuadroRef wrapper
+      let rel = null;
+      if (refBox) {
+        const box = refBox.getBoundingClientRect();
+        rel = { left: (box.left - paper.left)/paper.width, top: (box.top - paper.top)/paper.height };
+      } else {
+        const img = document.querySelector('img.movable[data-key="cuadroRef"]');
+        if (img && img.parentElement) {
+          const r = img.parentElement.getBoundingClientRect();
+          rel = { left: (r.left - paper.left)/paper.width, top: (r.top - paper.top)/paper.height };
+        }
+      }
+        // collect movable images positions
+        const wrappers = Array.from(document.querySelectorAll('.movable-wrapper'));
+        const positions = {};
+        wrappers.forEach(wrapper => {
+          const img = wrapper.querySelector('img.movable'); if(!img) return;
+          const key = img.dataset.key; if (!key) return;
+          const r = wrapper.getBoundingClientRect();
+          // detect which paper this wrapper belongs to
+          const p = wrapper.closest('.paper');
+          const paperIndex = Array.from(document.querySelectorAll('.paper')).indexOf(p);
+          const baseRect = p ? p.getBoundingClientRect() : paper;
+          positions[key] = {
+            left: (r.left - baseRect.left)/baseRect.width,
+            top: (r.top - baseRect.top)/baseRect.height,
+            width: r.width / baseRect.width,
+            height: r.height / baseRect.height,
+            paperIndex
+          };
+        });
+        const save = { draft: cfg, positions, refPos: rel, savedAt: new Date().toISOString() };
+        localStorage.setItem('reportLayout', JSON.stringify(save));
+        alert('Posición guardada en localStorage.reportLayout');
+    });
+
+    document.getElementById('resetLayout').addEventListener('click', ()=>{
+      if (refBox) {
+        refBox.style.right='12mm'; refBox.style.bottom='24mm'; refBox.style.left='auto'; refBox.style.top='auto';
+      } else {
+        // fallback: reset cuadroRef wrapper position
+        const img = document.querySelector('img.movable[data-key="cuadroRef"]');
+        if (img && img.parentElement) {
+          const wrapper = img.parentElement;
+          wrapper.style.left = '';
+          wrapper.style.top = '';
+          wrapper.style.position = 'relative';
+          wrapper.style.width = 'auto';
+          wrapper.style.height = 'auto';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

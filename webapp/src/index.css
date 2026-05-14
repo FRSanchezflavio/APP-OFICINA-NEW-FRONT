@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+/* ===========================
+   DESIGN SYSTEM TOKENS — S.I.C. Policía de Tucumán
+   Extracted from image_0.png, image_1.png, image_2.png
+   =========================== */
+
+@theme {
+  /* Brand Colors */
+  --color-brand-dark: #1B2A4A;
+  --color-brand-navy: #1E3A5F;
+  --color-brand-navy-light: #2A4F7A;
+  --color-brand-gold: #D4A843;
+  --color-brand-gold-light: #E6C961;
+  --color-brand-gold-dark: #B8941F;
+
+  /* Surface Colors */
+  --color-surface-white: #FFFFFF;
+  --color-surface-gray: #F5F5F5;
+  --color-surface-card: #F0F4FA;
+  --color-surface-card-hover: #E8EEF6;
+
+  /* Chart Colors */
+  --color-chart-red: #8B1A1A;
+  --color-chart-red-light: #B33030;
+  --color-chart-gray: #9E9E9E;
+  --color-chart-gray-light: #BDBDBD;
+  --color-chart-green: #2E7D32;
+  --color-chart-amber: #F9A825;
+
+  /* Table Colors */
+  --color-table-header: #1B2A4A;
+  --color-table-row-even: #F8FAFC;
+  --color-table-row-odd: #FFFFFF;
+  --color-table-border: #E2E8F0;
+
+  /* Text Colors */
+  --color-text-primary: #1A1A1A;
+  --color-text-secondary: #666666;
+  --color-text-muted: #94A3B8;
+  --color-text-inverse: #FFFFFF;
+
+  /* State Colors */
+  --color-state-error: #D32F2F;
+  --color-state-error-light: #FFEBEE;
+  --color-state-success: #388E3C;
+  --color-state-success-light: #E8F5E9;
+  --color-state-warning: #F57C00;
+  --color-state-warning-light: #FFF3E0;
+  --color-state-info: #1976D2;
+  --color-state-info-light: #E3F2FD;
+
+  /* Typography */
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-card-hover: 0 10px 25px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.3);
+  --shadow-header: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-button: 0 2px 4px rgba(0, 0, 0, 0.12);
+  --shadow-button-hover: 0 6px 16px rgba(30, 58, 95, 0.35);
+
+  /* Animations */
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-slide-up: slide-up 0.3s ease-out;
+  --animate-slide-in-left: slide-in-left 0.3s ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ===========================
+   BASE STYLES
+   =========================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-surface-gray);
+  color: var(--color-text-primary);
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* ===========================
+   LEGACY CSS VARIABLES — for non-redesigned pages
+   =========================== */
+
+:root {
+  --color-negro: #1a1a1a;
+  --color-negro-suave: #2d2d2d;
+  --color-dorado: #d4af37;
+  --color-dorado-claro: #e6c961;
+  --color-dorado-oscuro: #b8941f;
+  --color-blanco: #ffffff;
+  --color-gris-claro: #f5f5f5;
+  --color-gris-medio: #e0e0e0;
+  --color-gris-texto: #666666;
+  --color-error: #d32f2f;
+  --color-exito: #388e3c;
+}
+
+/* ===========================
+   SCROLLBAR STYLING
+   =========================== */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-surface-gray);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-chart-gray);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-secondary);
+}
