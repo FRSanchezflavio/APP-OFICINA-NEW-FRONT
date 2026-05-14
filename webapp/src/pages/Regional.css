@@ -1,0 +1,111 @@
+.regional-container {
+    min-height: 100vh;
+    background: #f7fafc;
+    padding: 40px 32px;
+}
+
+.regional-header {
+    max-width: 1400px;
+    margin: 0 auto 40px auto;
+}
+
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--color-blanco);
+    border: 2px solid var(--color-dorado);
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--color-negro);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 24px;
+}
+
+.btn-back:hover {
+    background: var(--color-dorado);
+    color: var(--color-blanco);
+}
+
+.regional-header h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--color-negro);
+    margin: 0 0 8px 0;
+}
+
+.regional-header p {
+    font-size: 16px;
+    color: var(--color-gris-texto);
+    margin: 0;
+}
+
+.comisarias-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.comisaria-card {
+    background: var(--color-blanco);
+    border-radius: 12px;
+    padding: 28px;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 2px solid var(--color-gris-medio);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.comisaria-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    border-color: var(--color-dorado);
+}
+
+.comisaria-card svg {
+    color: black;
+}
+
+.comisaria-card h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-negro);
+    margin: 0;
+    text-align: center;
+}
+
+.badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.badge.activa {
+    background: #e8f5e9;
+    color: var(--color-exito);
+    border: 2px solid var(--color-exito);
+}
+
+.badge.inactiva {
+    background: #ffebee;
+    color: var(--color-error);
+    border: 2px solid var(--color-error);
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-size: 20px;
+    color: #718096;
+}

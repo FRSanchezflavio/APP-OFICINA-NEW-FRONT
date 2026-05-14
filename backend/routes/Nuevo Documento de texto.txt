@@ -1,0 +1,1 @@
+necesito que en analizar zona o consultar registros de una comisaria osea ModalPoligono en Graficos me agregues al final una tablita con los mencionados que hay en esos hechos si es que hay, y tambien el medio de movilidad usado que no esta eso tambien eso seria en una tabla y en un grafico, como los otros, pero el de mencionado tiene que ser una tabla enlistando 

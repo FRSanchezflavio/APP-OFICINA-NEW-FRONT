@@ -1,0 +1,166 @@
+# ===========================
+# DEPENDENCIAS
+# ===========================
+node_modules/
+.pnp
+.pnp.js
+
+# ===========================
+# ENTORNO VIRTUAL PYTHON (venv)
+# ===========================
+venv/
+.venv/
+env/
+.env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+S.I.D.I.C/venv/
+S.I.D.I.C/__pycache__/
+
+# ===========================
+# ARCHIVOS DE ENTORNO (contienen contraseñas/claves)
+# ===========================
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+
+# ===========================
+# BUILD / DIST (archivos generados)
+# ===========================
+dist/
+build/
+out/
+.next/
+.nuxt/
+.vite/
+
+# ===========================
+# LOGS
+# ===========================
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+sync.log
+
+# ===========================
+# ARCHIVOS TEMPORALES
+# ===========================
+temp/
+tmp/
+*.tmp
+*.bak
+*.swp
+*.swo
+.cache/
+
+# ===========================
+# ARCHIVOS DEL SISTEMA OPERATIVO
+# ===========================
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ===========================
+# EDITORES / IDEs
+# ===========================
+.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ===========================
+# ARCHIVOS GRANDES / DATOS
+# ===========================
+*.sql
+*.db
+*.sqlite
+*.dbf
+*.shp
+*.shx
+*.prj
+*.cpg
+*.qmd
+*.xml
+
+# ===========================
+# ARCHIVOS DE DEPURACIÓN Y SCRIPTS AUXILIARES
+# ===========================
+debug_*.js
+debug_*.log
+test_*.js
+test_*.py
+verificar_*.js
+agregar_*.js
+agregar_*.py
+agregar_*.sql
+importar_*.js
+importar_*.bat
+configurar_*.py
+convertir_*.js
+inspeccionar_*.js
+poblar_*.js
+poblar_*.sql
+obtener_token_*.js
+generar_token.js
+hash-password.js
+cambiar_password*.js
+login_admin.js
+verificar_admin.js
+run_migration.js
+migration_*.js
+limpiar_*.sql
+eliminar_*.sql
+truncate_*.sql
+update_*.sql
+consulta_*.sql
+marcar_*.sql
+crear_tabla_*.sql
+database_completa.sql
+
+# ===========================
+# ARCHIVOS ESPECÍFICOS DEL PROYECTO A IGNORAR
+# ===========================
+rutas_shp.txt
+sync.log
+sync_*.bat
+sync_*.vbs
+script_debug.log
+agregar_xy_qgis_error.log
+*.ps1
+check_pirana.js
+notificar_nuevos_hechos.js
+iniciar_notificaciones.js
+detectar_nuevos_hechos.js
+detectar_errores.js
+notificaciones.js
+pdf_*.js
+README-notificaciones.js
+RESUMEN-NOTIFICACIONES.js
+setup_notificaciones.js
+verificar_notificaciones.js
+verificar_sistema.js
+verificar_tabla.js
+probar_notificaciones.js
+test_api.js
+copia del front/
+
+# ===========================
+# ARCHIVOS DE LOCK (mantener solo uno por proyecto)
+# ===========================
+# Descomenta si quieres ignorar los lock files:
+# package-lock.json
+# yarn.lock
